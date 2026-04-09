@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phishing Detection Tool</title>
+
+    <style>
+        body {
+            background-color: #0d1117;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .container {
+            width: 70%;
+            margin: auto;
+            background: #161b22;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 15px rgba(0,255,255,0.2);
+        }
+
+        h1 {
+            color: cyan;
+        }
+
+        input {
+            width: 70%;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            margin: 10px;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            background: cyan;
+            color: black;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        button:hover {
+            background: #00ffffcc;
+        }
+
+        #result, #history {
+            margin-top: 20px;
+            text-align: left;
+            background: #21262d;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        hr {
+            border: 1px solid gray;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+
+        <h1>Phishing URL Scanner</h1>
+
+        <input type="text" id="url" placeholder="Enter URL here">
+
+        <br>
+
+        <button onclick="scanURL()">Scan URL</button>
+        <button onclick="loadHistory()">Show History</button>
+
+        <h2>Scan Result</h2>
+        <div id="result"></div>
+
+        <h2>Search History</h2>
+        <div id="history"></div>
+
+    </div>
+
+    <script>
+
+        // ✅ Your backend URL
+        const BASE_URL = "https://backend-of-my-major-project-1.onrender.com";
+
+        function scanURL() {
+
+            let url = document.getElementById('url').value.trim();
+
+            if (!url) {
+                document.getElementById('result').innerHTML = "⚠️ Please enter a URL";
+                return;
+            }
+
+            document.getElementById('result').innerHTML = "⏳ Scanning...";
+
+            fetch(BASE_URL + '/analyze', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: 'url=' + encodeURIComponent(url)
+            })
+
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Server error");
+                }
+                return response.json();
+            })
+
+            .then(data => {
+
+                document.getElementById('result').innerHTML = `
+                    <b>URL:</b> ${data.url}<br>
+                    <b>IP:</b> ${data.ip}<br>
+                    <b>ISP:</b> ${data.isp}<br>
+                    <b>Region:</b> ${data.region}<br>
+                    <b>Risk:</b> ${data.risk}
+                `;
+            })
+
+            .catch(error => {
+                document.getElementById('result').innerHTML = "❌ Error connecting to backend";
+            });
+        }
+
+        function loadHistory() {
+
+            document.getElementById('history').innerHTML = "⏳ Loading history...";
+
+            fetch(BASE_URL + '/history')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Server error");
+                }
+                return response.json();
+            })
+
+            .then(data => {
+
+                let historyDiv = document.getElementById('history');
+                historyDiv.innerHTML = '';
+
+                if (data.length === 0) {
+                    historyDiv.innerHTML = "No history available.";
+                    return;
+                }
+
+                data.forEach(item => {
+
+                    historyDiv.innerHTML += `
+                        <p>
+                            <b>URL:</b> ${item.url}<br>
+                            <b>IP:</b> ${item.ip}<br>
+                            <b>ISP:</b> ${item.isp}<br>
+                            <b>Region:</b> ${item.region}<br>
+                            <b>Risk:</b> ${item.risk}<br>
+                            <b>Date:</b> ${item.date}
+                        </p>
+                        <hr>
+                    `;
+                });
+
+            })
+
+            .catch(error => {
+                document.getElementById('history').innerHTML = "❌ Error loading history";
+            });
+        }
+
+    </script>
+
+</body>
+</html>
